@@ -34,8 +34,30 @@ The two-store verification checks 160 accepted observations, 12 duplicate row ou
 
 ## Cloud deployment design
 
-Package the collector in a versioned container. A scheduler creates a durable job per retailer, store, and run, and workers lease jobs from a queue. Heartbeats renew leases during long runs. Expired leases return to the queue and the next worker resumes at the durable checkpoint. Use a shared transactional database such as PostgreSQL for checkpoint, outcome, and observation commits across containers. The delivered SQLite runner is intended for a single local process.
+Extend the current local collection pipeline into a cloud-based system using Amazon Web Services (AWS).
 
-Enforce a retailer concurrency cap and retailer request-rate budget across all workers using a shared limiter. Add a store-level spacing key and charge a permit for every attempt, including failures and retries. For preflight, enumerate jobs, estimate nominal pages, and compare the planned requests plus retry headroom and preflight probes against remaining quota and the run deadline. For this 400-page shape, the worst case at three attempts per page is 1,200 requests before probes. If the remaining quota supports a smaller scope, schedule only the jobs that fit and keep the rest pending. Enforce the budget again at request time so estimates cannot authorize an overrun.
+Amazon EC2: Deploy the collector to a remote computing environment, enabling execution independently of a local machine.
 
-Before releasing the full job fan-out, run a small canary against representative stores. Check served store ID, required response fields, cursor progression, availability and price types, and accepted versus expected coverage. Compare results against a known-good contract and recent collection metrics. Hold the remaining jobs when a canary reports a location mismatch, response schema change, cursor loop, or unexpected coverage loss. Save the raw canary response securely for adapter investigation and rerun the canary before resuming.
+Amazon RDS: Migrate from SQLite to PostgreSQL to support shared database access, persistent checkpointing, and future horizontal scaling.
+
+Amazon CloudWatch: Monitor collection performance, request failures, retry attempts, and data completeness.
+
+AWS IAM: Implement least-privilege access controls and secure credential management.
+
+CI/CD Automation
+
+Implement a CI/CD pipeline using GitHub Actions to improve deployment reliability and maintainability.
+
+Automatically run verification tests upon code changes.
+
+Validate checkpoint recovery, retry behavior, duplicate detection, and data integrity.
+
+Prevent deployment when verification tests fail.
+
+Automate the deployment of verified code changes to AWS.
+
+Use secure authentication without hardcoding cloud credentials.
+
+Engineering Objectives
+
+- These extensions aim to improve the system's scalability, reliability, observability, and operational efficiency while preserving its existing fault-tolerance and data-integrity mechanisms.
